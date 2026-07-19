@@ -1,0 +1,9 @@
+# generated matrices / solver outputs
+*.mtx
+*_b.txt
+*_x_*.txt
+*.x_gpu.txt
+*.x_host.txt
+# compiled validation binaries
+validation/bin/
+__pycache__/
