@@ -28,7 +28,20 @@ echo "== 3/4 rocBLAS+rocSPARSE handle creation"
 echo "== 4/4 rocALUTION GPU CG solve (end-to-end, checks convergence)"
 "$HIPCC" -O2 "$V/roc_solve.cpp" -o "$OUT/roc_solve" $INC $LIB -lrocalution -lrocalution_hip
 if [ ! -f "$OUT/s50_A.mtx" ]; then
-  python3 "$V/gen_matrix.py" 50 "$OUT/s50"   # needs numpy+scipy; also prints a CPU reference solve
+  # Use a python that actually has numpy/scipy. A Homebrew/pyenv python3 earlier
+  # on PATH often does not, which fails this step for reasons unrelated to the GPU.
+  PY="${PYTHON:-}"
+  if [ -z "$PY" ]; then
+    for c in python3 /usr/bin/python3; do
+      if command -v "$c" >/dev/null 2>&1 && "$c" -c 'import numpy, scipy' 2>/dev/null; then PY="$c"; break; fi
+    done
+  fi
+  if [ -z "$PY" ]; then
+    echo "!! no python3 with numpy+scipy found; skipping step 4 (set PYTHON=/path/to/python3)" >&2
+    echo "== steps 1-3 PASSED (the segfault fix itself is proven by step 2)."
+    exit 0
+  fi
+  "$PY" "$V/gen_matrix.py" 50 "$OUT/s50"   # also prints a CPU reference solve
 fi
 "$OUT/roc_solve" "$OUT/s50_A.mtx" gpu jacobi
 

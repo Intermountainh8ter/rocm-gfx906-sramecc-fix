@@ -37,7 +37,11 @@ def main():
     it = {'k': 0}
     def cb(xk): it['k'] += 1
     t0 = time.perf_counter()
-    x, info = cg(A, b, rtol=1e-8, maxiter=10000, callback=cb)
+    # scipy renamed the relative-tolerance kwarg: `tol` before 1.12, `rtol` after
+    # (and `tol` was removed in 1.14). Pick whichever this scipy accepts.
+    import inspect
+    _tol_kw = 'rtol' if 'rtol' in inspect.signature(cg).parameters else 'tol'
+    x, info = cg(A, b, maxiter=10000, callback=cb, **{_tol_kw: 1e-8})
     t1 = time.perf_counter()
     res = np.linalg.norm(b - A@x)/b_norm
     np.savetxt(f"{tag}_x_scipy.txt", x)
